@@ -1,0 +1,182 @@
+{
+  "business": {
+    "id": "biz-harbor-vine",
+    "name": "Harbor & Vine Hospitality",
+    "contactEmail": "demo@crewhop.com",
+    "ownerName": "Demo User"
+  },
+  "venues": [
+    {
+      "id": "venue-oak-room",
+      "name": "The Oak Room",
+      "category": "Restaurant",
+      "address": "18 Åboulevarden",
+      "city": "Aarhus",
+      "status": "Active",
+      "weeklyVisitors": 1840,
+      "rating": 4.7,
+      "imageTone": "forest",
+      "imageUrl": "images/venues/cafe.jpg"
+    },
+    {
+      "id": "venue-blue-harbor",
+      "name": "Blue Harbor Barber",
+      "category": "Barbershop",
+      "address": "4 Klostergade",
+      "city": "Aarhus",
+      "status": "Active",
+      "weeklyVisitors": 2210,
+      "rating": 4.5,
+      "imageTone": "blue",
+      "imageUrl": "images/venues/barbershop.jpg"
+    },
+    {
+      "id": "venue-nightingale",
+      "name": "Nightingale Lounge",
+      "category": "Bar & Lounge",
+      "address": "9 Frederiksgade",
+      "city": "Aarhus",
+      "status": "Active",
+      "weeklyVisitors": 1560,
+      "rating": 4.8,
+      "imageTone": "sand",
+      "imageUrl": "images/venues/bar.jpg"
+    },
+    {
+      "id": "venue-riverside",
+      "name": "Riverside Terrace",
+      "category": "Outdoor Dining",
+      "address": "22 Havnegade",
+      "city": "Aarhus",
+      "status": "Seasonal",
+      "weeklyVisitors": 980,
+      "rating": 4.6,
+      "imageTone": "mist",
+      "imageUrl": "images/venues/terrace.jpg"
+    }
+  ],
+  "promotions": [
+    {
+      "id": "promo-student-night",
+      "venueId": "venue-nightingale",
+      "title": "Student Night",
+      "description": "Show a student ID after 8pm for a free soft drink with any main.",
+      "status": "Running",
+      "startDate": "2026-11-21",
+      "endDate": "2026-12-31",
+      "discountLabel": "Free drink",
+      "views": 2840,
+      "redemptions": 317,
+      "spend": 88
+    },
+    {
+      "id": "promo-happy-hour",
+      "venueId": "venue-nightingale",
+      "title": "Golden Hour Cocktails",
+      "description": "Two signature cocktails for the price of one every weekday from 5–7pm.",
+      "status": "Running",
+      "startDate": "2026-11-01",
+      "endDate": "2026-12-15",
+      "discountLabel": "2-for-1",
+      "views": 4820,
+      "redemptions": 612,
+      "spend": 180
+    },
+    {
+      "id": "promo-brunch",
+      "venueId": "venue-blue-harbor",
+      "title": "Weekend Brunch Pass",
+      "description": "Complimentary pastry with any brunch plate booked through CrewHop.",
+      "status": "Running",
+      "startDate": "2026-10-20",
+      "endDate": "2026-11-30",
+      "discountLabel": "Free pastry",
+      "views": 3650,
+      "redemptions": 441,
+      "spend": 95
+    },
+    {
+      "id": "promo-chef-table",
+      "venueId": "venue-oak-room",
+      "title": "Chef’s Table Tuesday",
+      "description": "20% off the tasting menu for parties of two or more on Tuesdays.",
+      "status": "Running",
+      "startDate": "2026-11-10",
+      "endDate": "2026-12-31",
+      "discountLabel": "20% off",
+      "views": 2140,
+      "redemptions": 168,
+      "spend": 140
+    },
+    {
+      "id": "promo-sunset",
+      "venueId": "venue-riverside",
+      "title": "Sunset Terrace Seats",
+      "description": "Early-bird outdoor seating with a complimentary house lemonade.",
+      "status": "Scheduled",
+      "startDate": "2026-12-01",
+      "endDate": "2027-02-28",
+      "discountLabel": "Free drink",
+      "views": 420,
+      "redemptions": 0,
+      "spend": 40
+    },
+    {
+      "id": "promo-ended",
+      "venueId": "venue-oak-room",
+      "title": "Harvest Menu Preview",
+      "description": "Limited autumn tasting flights for CrewHop members.",
+      "status": "Ended",
+      "startDate": "2026-09-01",
+      "endDate": "2026-10-15",
+      "discountLabel": "Member only",
+      "views": 5120,
+      "redemptions": 703,
+      "spend": 210
+    }
+  ],
+  "campaigns": [
+    {
+      "id": "camp-oak-awareness",
+      "venueId": "venue-oak-room",
+      "name": "Oak Room Autumn Awareness",
+      "objective": "Brand awareness",
+      "audience": "Food lovers within 5 km",
+      "budget": 450,
+      "status": "Running",
+      "startDate": "2026-11-01",
+      "endDate": "2026-11-30",
+      "impressions": 28400,
+      "clicks": 1260,
+      "bookings": 94
+    },
+    {
+      "id": "camp-harbor-lunch",
+      "venueId": "venue-blue-harbor",
+      "name": "Barber Lunch Boost",
+      "objective": "Increase foot traffic",
+      "audience": "Students nearby",
+      "budget": 280,
+      "status": "Running",
+      "startDate": "2026-11-08",
+      "endDate": "2026-11-28",
+      "impressions": 15200,
+      "clicks": 890,
+      "bookings": 112
+    },
+    {
+      "id": "camp-night-weekend",
+      "venueId": "venue-nightingale",
+      "name": "Weekend Lounge Push",
+      "objective": "Drive reservations",
+      "audience": "Nightlife seekers 25–40",
+      "budget": 520,
+      "status": "Scheduled",
+      "startDate": "2026-12-05",
+      "endDate": "2026-12-20",
+      "impressions": 0,
+      "clicks": 0,
+      "bookings": 0
+    }
+  ]
+}
