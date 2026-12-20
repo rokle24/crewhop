@@ -16,8 +16,8 @@ else
                 <p class="lede">Here’s how @_business is performing across venues, promotions, and ads.</p>
             </div>
             <div style="display:flex;gap:0.6rem;flex-wrap:wrap;">
-                <a class="btn btn-primary" href="promotions">Create promotion</a>
-                <a class="btn btn-secondary" href="campaigns">New ad campaign</a>
+                <a class="btn btn-primary" href="promotions?create=1">Create promotion</a>
+                <a class="btn btn-secondary" href="campaigns?create=1">New ad campaign</a>
             </div>
         </div>
 
@@ -25,7 +25,7 @@ else
             <div class="stat-card">
                 <div class="stat-label">Active venues</div>
                 <div class="stat-value">@_activeVenues</div>
-                <div class="stat-hint">@_venues.Count total locations</div>
+                <div class="stat-hint">@_seasonalVenues seasonal · @_venues.Count total</div>
             </div>
             <div class="stat-card">
                 <div class="stat-label">Running promotions</div>
@@ -35,7 +35,7 @@ else
             <div class="stat-card">
                 <div class="stat-label">Ad bookings</div>
                 <div class="stat-value">@_bookings.ToString("N0")</div>
-                <div class="stat-hint">From @_runningCampaigns live campaigns</div>
+                <div class="stat-hint">From @_runningCampaigns running campaigns</div>
             </div>
             <div class="stat-card">
                 <div class="stat-label">Weekly visitors</div>
@@ -112,6 +112,7 @@ else
     private List<Venue> _venues = [];
     private List<Promotion> _promotions = [];
     private int _activeVenues;
+    private int _seasonalVenues;
     private int _runningPromos;
     private int _runningCampaigns;
     private int _promoViews;
@@ -137,7 +138,9 @@ else
         _business = Store.Business.Name;
         _venues = Store.Venues.ToList();
         _promotions = Store.Promotions.ToList();
-        _activeVenues = _venues.Count(v => v.Status is "Active" or "Seasonal");
+        // Active vs seasonal are separate — seasonal locations are not counted as "Active".
+        _activeVenues = _venues.Count(v => v.Status == "Active");
+        _seasonalVenues = _venues.Count(v => v.Status == "Seasonal");
         _runningPromos = _promotions.Count(p => p.Status == "Running");
         _runningCampaigns = Store.Campaigns.Count(c => c.Status == "Running");
         _promoViews = _promotions.Sum(p => p.Views);

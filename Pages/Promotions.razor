@@ -14,7 +14,7 @@ else
     <div class="page">
         <div class="page-header">
             <div>
-                <p class="lede">Create offers guests can redeem in the CrewHop app, and see how the live ones are doing.</p>
+                <p class="lede">Create venue offers and review sample performance figures in this prototype.</p>
             </div>
             <button class="btn btn-primary" @onclick="() => _showForm = !_showForm">
                 @(_showForm ? "Hide form" : "Create promotion")
@@ -128,7 +128,7 @@ else
                         </div>
                         <div class="metric">
                             <div class="label">Spend</div>
-                            <div class="value">€@promo.Spend.ToString("0")</div>
+                            <div class="value">@promo.Spend.ToString("0") DKK</div>
                         </div>
                     </div>
                     <div>
@@ -201,6 +201,7 @@ else
     private void PrefillVenueFromQuery()
     {
         var venueId = QueryString.Get(Nav.Uri, "venue");
+        var openCreate = QueryString.Get(Nav.Uri, "create") is "1" or "true";
         if (!string.IsNullOrWhiteSpace(venueId))
         {
             _form.VenueId = venueId;
@@ -209,6 +210,12 @@ else
         else if (Store.Venues.Count > 0)
         {
             _form.VenueId = Store.Venues[0].Id;
+        }
+
+        // Dashboard "Create promotion" opens the form immediately.
+        if (openCreate)
+        {
+            _showForm = true;
         }
     }
 
@@ -249,7 +256,7 @@ else
         _busy = true;
         await Store.AddPromotionAsync(_form);
         _busy = false;
-        _success = $"“{_form.Title}” is live and will show on the promotions list.";
+        _success = $"“{_form.Title}” was added to the promotions list.";
         _form = new CreatePromotionRequest
         {
             VenueId = Store.Venues.FirstOrDefault()?.Id ?? "",

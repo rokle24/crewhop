@@ -78,7 +78,7 @@ public sealed class CreateCampaignRequest
     public string Name { get; set; } = "";
     public string Objective { get; set; } = "Increase foot traffic";
     public string Audience { get; set; } = "Locals nearby";
-    public decimal Budget { get; set; } = 250;
+    public decimal Budget { get; set; } = 1900;
     public DateOnly StartDate { get; set; } = DateOnly.FromDateTime(DateTime.Today);
     public DateOnly EndDate { get; set; } = DateOnly.FromDateTime(DateTime.Today.AddDays(14));
 }

@@ -14,7 +14,7 @@ else
     <div class="page">
         <div class="page-header">
             <div>
-                <p class="lede">Promote a venue to nearby CrewHop guests. Set a budget, pick an audience, and track bookings.</p>
+                <p class="lede">Plan sample ad campaigns for Aarhus venues — budget, audience, and illustrative booking stats.</p>
             </div>
             <button class="btn btn-primary" @onclick="() => _showForm = !_showForm">
                 @(_showForm ? "Hide form" : "Create campaign")
@@ -58,6 +58,11 @@ else
                                 <label for="camp-audience">Audience</label>
                                 <InputSelect id="camp-audience" @bind-Value="_form.Audience">
                                     <option>Locals nearby</option>
+                                    <option>Students nearby</option>
+                                    <option>University students</option>
+                                    <option>International students</option>
+                                    <option>Newcomers to the city</option>
+                                    <option>Student groups</option>
                                     <option>Office workers nearby</option>
                                     <option>Food lovers within 5 km</option>
                                     <option>Nightlife seekers 25–40</option>
@@ -65,7 +70,7 @@ else
                                 </InputSelect>
                             </div>
                             <div class="field">
-                                <label for="camp-budget">Budget (€)</label>
+                                <label for="camp-budget">Budget (DKK)</label>
                                 <InputNumber id="camp-budget" @bind-Value="_form.Budget" />
                             </div>
                             <div class="field">
@@ -97,7 +102,7 @@ else
                 }
                 else
                 {
-                    <p class="muted">Choose a venue, set a simple budget, and CrewHop will place the ad in front of guests who match your audience.</p>
+                    <p class="muted">Choose a venue, set a DKK budget, and preview how a campaign might look for a matching audience.</p>
                     <button class="btn btn-accent" style="margin-top:1rem;" @onclick="() => _showForm = true">Start a campaign</button>
                 }
             </section>
@@ -137,7 +142,7 @@ else
                                     <div class="muted" style="font-size:0.8rem;">@(Store.GetVenue(campaign.VenueId)?.Name)</div>
                                 </td>
                                 <td><StatusBadge Status="@campaign.Status" /></td>
-                                <td>€@campaign.Budget.ToString("0")</td>
+                                <td>@campaign.Budget.ToString("0") DKK</td>
                             </tr>
                         }
                     </tbody>
@@ -160,7 +165,7 @@ else
                     </div>
                     <div class="muted" style="font-size:0.86rem;">
                         Audience: @campaign.Audience<br />
-                        @campaign.StartDate.ToString("dd MMM") – @campaign.EndDate.ToString("dd MMM yyyy") · Budget €@campaign.Budget.ToString("0")
+                        @campaign.StartDate.ToString("dd MMM") – @campaign.EndDate.ToString("dd MMM yyyy") · Budget @campaign.Budget.ToString("0") DKK
                     </div>
                     <div class="metric-row">
                         <div class="metric">
@@ -242,6 +247,7 @@ else
     private void PrefillVenueFromQuery()
     {
         var venueId = QueryString.Get(Nav.Uri, "venue");
+        var openCreate = QueryString.Get(Nav.Uri, "create") is "1" or "true";
         if (!string.IsNullOrWhiteSpace(venueId))
         {
             _form.VenueId = venueId;
@@ -250,6 +256,11 @@ else
         else if (Store.Venues.Count > 0)
         {
             _form.VenueId = Store.Venues[0].Id;
+        }
+
+        if (openCreate)
+        {
+            _showForm = true;
         }
     }
 
@@ -292,7 +303,7 @@ else
         _busy = true;
         await Store.AddCampaignAsync(_form);
         _busy = false;
-        _success = $"“{_form.Name}” is scheduled for {(Store.GetVenue(_form.VenueId)?.Name ?? "your venue")}.";
+        _success = $"“{_form.Name}” was added for {(Store.GetVenue(_form.VenueId)?.Name ?? "your venue")}.";
         _form = new CreateCampaignRequest
         {
             VenueId = Store.Venues.FirstOrDefault()?.Id ?? ""

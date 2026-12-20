@@ -60,40 +60,40 @@
       "id": "promo-student-night",
       "venueId": "venue-nightingale",
       "title": "Student Night",
-      "description": "Show a student ID after 8pm for a free soft drink with any main.",
+      "description": "Show a student ID after 8pm for a free soft drink with any cocktail.",
       "status": "Running",
       "startDate": "2026-11-21",
       "endDate": "2026-12-31",
       "discountLabel": "Free drink",
       "views": 2840,
       "redemptions": 317,
-      "spend": 88
+      "spend": 650
     },
     {
       "id": "promo-happy-hour",
       "venueId": "venue-nightingale",
       "title": "Golden Hour Cocktails",
       "description": "Two signature cocktails for the price of one every weekday from 5–7pm.",
-      "status": "Running",
+      "status": "Ended",
       "startDate": "2026-11-01",
       "endDate": "2026-12-15",
       "discountLabel": "2-for-1",
       "views": 4820,
       "redemptions": 612,
-      "spend": 180
+      "spend": 1350
     },
     {
-      "id": "promo-brunch",
+      "id": "promo-fade-friday",
       "venueId": "venue-blue-harbor",
-      "title": "Weekend Brunch Pass",
-      "description": "Complimentary pastry with any brunch plate booked through CrewHop.",
+      "title": "Fade Friday",
+      "description": "15% off skin fades and beard tidy-ups every Friday afternoon.",
       "status": "Running",
-      "startDate": "2026-10-20",
-      "endDate": "2026-11-30",
-      "discountLabel": "Free pastry",
-      "views": 3650,
-      "redemptions": 441,
-      "spend": 95
+      "startDate": "2026-12-01",
+      "endDate": "2027-01-31",
+      "discountLabel": "15% off",
+      "views": 2180,
+      "redemptions": 264,
+      "spend": 700
     },
     {
       "id": "promo-chef-table",
@@ -106,33 +106,33 @@
       "discountLabel": "20% off",
       "views": 2140,
       "redemptions": 168,
-      "spend": 140
+      "spend": 1050
     },
     {
       "id": "promo-sunset",
       "venueId": "venue-riverside",
       "title": "Sunset Terrace Seats",
       "description": "Early-bird outdoor seating with a complimentary house lemonade.",
-      "status": "Scheduled",
+      "status": "Running",
       "startDate": "2026-12-01",
       "endDate": "2027-02-28",
       "discountLabel": "Free drink",
-      "views": 420,
-      "redemptions": 0,
-      "spend": 40
+      "views": 920,
+      "redemptions": 74,
+      "spend": 300
     },
     {
       "id": "promo-ended",
       "venueId": "venue-oak-room",
       "title": "Harvest Menu Preview",
-      "description": "Limited autumn tasting flights for CrewHop members.",
+      "description": "Limited autumn tasting flights for returning guests.",
       "status": "Ended",
       "startDate": "2026-09-01",
       "endDate": "2026-10-15",
       "discountLabel": "Member only",
       "views": 5120,
       "redemptions": 703,
-      "spend": 210
+      "spend": 1550
     }
   ],
   "campaigns": [
@@ -142,8 +142,8 @@
       "name": "Oak Room Autumn Awareness",
       "objective": "Brand awareness",
       "audience": "Food lovers within 5 km",
-      "budget": 450,
-      "status": "Running",
+      "budget": 3400,
+      "status": "Ended",
       "startDate": "2026-11-01",
       "endDate": "2026-11-30",
       "impressions": 28400,
@@ -151,18 +151,18 @@
       "bookings": 94
     },
     {
-      "id": "camp-harbor-lunch",
+      "id": "camp-harbor-cuts",
       "venueId": "venue-blue-harbor",
-      "name": "Barber Lunch Boost",
+      "name": "Blue Harbor Student Cuts",
       "objective": "Increase foot traffic",
-      "audience": "Students nearby",
-      "budget": 280,
+      "audience": "University students",
+      "budget": 2100,
       "status": "Running",
-      "startDate": "2026-11-08",
-      "endDate": "2026-11-28",
-      "impressions": 15200,
-      "clicks": 890,
-      "bookings": 112
+      "startDate": "2026-12-01",
+      "endDate": "2026-12-31",
+      "impressions": 8600,
+      "clicks": 410,
+      "bookings": 58
     },
     {
       "id": "camp-night-weekend",
@@ -170,13 +170,13 @@
       "name": "Weekend Lounge Push",
       "objective": "Drive reservations",
       "audience": "Nightlife seekers 25–40",
-      "budget": 520,
-      "status": "Scheduled",
+      "budget": 3900,
+      "status": "Running",
       "startDate": "2026-12-05",
       "endDate": "2026-12-20",
-      "impressions": 0,
-      "clicks": 0,
-      "bookings": 0
+      "impressions": 4200,
+      "clicks": 186,
+      "bookings": 22
     }
   ]
 }

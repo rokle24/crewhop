@@ -5,9 +5,14 @@ using Microsoft.JSInterop;
 
 namespace CrewHop.Portal.Services;
 
+/// <summary>
+/// In-browser portal state: loads seed JSON once, then persists edits in localStorage.
+/// No backend — suitable for the prototype / school demonstration.
+/// </summary>
 public sealed class PortalStore
 {
-    private const string StorageKey = "crewhop.portal.data";
+    // Bump the key when seed shape changes so browsers pick up the new Aarhus demo data.
+    private const string StorageKey = "crewhop.portal.data.v3";
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
         PropertyNameCaseInsensitive = true,
@@ -50,7 +55,9 @@ public sealed class PortalStore
                     _data = parsed;
                     var changed = EnsureDemoBusiness()
                                   | EnsureVenueImages()
-                                  | EnsureSignaturePromos();
+                                  | EnsureSignaturePromos()
+                                  | EnsureVenueOfferConsistency()
+                                  | SyncStatusesFromDates();
                     if (changed)
                     {
                         await PersistAsync();
@@ -72,8 +79,61 @@ public sealed class PortalStore
         EnsureDemoBusiness();
         EnsureVenueImages();
         EnsureSignaturePromos();
+        EnsureVenueOfferConsistency();
+        SyncStatusesFromDates();
         _loaded = true;
         await PersistAsync();
+    }
+
+    /// <summary>
+    /// Derive Running / Scheduled / Ended from the calendar.
+    /// Manual "Paused" is kept until the end date passes.
+    /// </summary>
+    public static string StatusFromDates(DateOnly start, DateOnly end, string? current = null)
+    {
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        if (today < start)
+        {
+            return "Scheduled";
+        }
+
+        if (today > end)
+        {
+            return "Ended";
+        }
+
+        if (string.Equals(current, "Paused", StringComparison.OrdinalIgnoreCase))
+        {
+            return "Paused";
+        }
+
+        return "Running";
+    }
+
+    private bool SyncStatusesFromDates()
+    {
+        var changed = false;
+        foreach (var promo in _data.Promotions)
+        {
+            var next = StatusFromDates(promo.StartDate, promo.EndDate, promo.Status);
+            if (!string.Equals(promo.Status, next, StringComparison.Ordinal))
+            {
+                promo.Status = next;
+                changed = true;
+            }
+        }
+
+        foreach (var campaign in _data.Campaigns)
+        {
+            var next = StatusFromDates(campaign.StartDate, campaign.EndDate, campaign.Status);
+            if (!string.Equals(campaign.Status, next, StringComparison.Ordinal))
+            {
+                campaign.Status = next;
+                changed = true;
+            }
+        }
+
+        return changed;
     }
 
     private bool EnsureDemoBusiness()
@@ -139,8 +199,8 @@ public sealed class PortalStore
         return changed;
     }
 
-    public bool CanRemoveVenue(string id) =>
-        !PromotionsForVenue(id).Any() && !CampaignsForVenue(id).Any();
+    /// <summary>Venue deletion is disabled for demos (agreed with stakeholders).</summary>
+    public bool CanRemoveVenue(string id) => false;
 
     public bool CanRemovePromotion(Promotion promo) =>
         promo.Views <= 0 && promo.Redemptions <= 0;
@@ -160,14 +220,14 @@ public sealed class PortalStore
             potato.Id = "promo-student-night";
             potato.VenueId = "venue-nightingale";
             potato.Title = "Student Night";
-            potato.Description = "Show a student ID after 8pm for a free soft drink with any main.";
+            potato.Description = "Show a student ID after 8pm for a free soft drink with any cocktail.";
             potato.DiscountLabel = "Free drink";
             potato.Status = "Running";
             if (potato.Views <= 0)
             {
                 potato.Views = 2840;
                 potato.Redemptions = 317;
-                potato.Spend = 88;
+                potato.Spend = 650;
             }
 
             changed = true;
@@ -180,20 +240,90 @@ public sealed class PortalStore
                 Id = "promo-student-night",
                 VenueId = "venue-nightingale",
                 Title = "Student Night",
-                Description = "Show a student ID after 8pm for a free soft drink with any main.",
+                Description = "Show a student ID after 8pm for a free soft drink with any cocktail.",
                 Status = "Running",
                 StartDate = new DateOnly(2026, 11, 21),
                 EndDate = new DateOnly(2026, 12, 31),
                 DiscountLabel = "Free drink",
                 Views = 2840,
                 Redemptions = 317,
-                Spend = 88
+                Spend = 650
             });
             changed = true;
         }
 
         return changed;
     }
+
+    /// <summary>
+    /// Keep barbershop offers haircut-related (no brunch/pastry/lunch leftovers).
+    /// </summary>
+    private bool EnsureVenueOfferConsistency()
+    {
+        var changed = false;
+        foreach (var promo in _data.Promotions.Where(p => p.VenueId == "venue-blue-harbor").ToList())
+        {
+            var foodLike = ContainsAny(promo.Title, "brunch", "pastry", "lunch", "menu")
+                           || ContainsAny(promo.Description, "brunch", "pastry", "lunch", "plate");
+            if (!foodLike && promo.Id != "promo-brunch")
+            {
+                continue;
+            }
+
+            promo.Id = "promo-fade-friday";
+            promo.Title = "Fade Friday";
+            promo.Description = "15% off skin fades and beard tidy-ups every Friday afternoon.";
+            promo.DiscountLabel = "15% off";
+            promo.StartDate = new DateOnly(2026, 12, 1);
+            promo.EndDate = new DateOnly(2027, 1, 31);
+            if (promo.Views <= 0)
+            {
+                promo.Views = 2180;
+                promo.Redemptions = 264;
+            }
+
+            if (promo.Spend > 0 && promo.Spend < 200)
+            {
+                promo.Spend *= 7.5; // legacy EUR → DKK scale for old localStorage
+            }
+            else if (promo.Spend <= 0)
+            {
+                promo.Spend = 700;
+            }
+
+            changed = true;
+        }
+
+        var lunchCamp = _data.Campaigns.FirstOrDefault(c =>
+            c.Id == "camp-harbor-lunch"
+            || (c.VenueId == "venue-blue-harbor"
+                && ContainsAny(c.Name, "lunch", "brunch", "pastry")));
+        if (lunchCamp is not null)
+        {
+            lunchCamp.Id = "camp-harbor-cuts";
+            lunchCamp.Name = "Blue Harbor Student Cuts";
+            lunchCamp.Objective = "Increase foot traffic";
+            lunchCamp.Audience = "University students";
+            lunchCamp.StartDate = new DateOnly(2026, 12, 1);
+            lunchCamp.EndDate = new DateOnly(2026, 12, 31);
+            if (lunchCamp.Budget > 0 && lunchCamp.Budget < 500)
+            {
+                lunchCamp.Budget = Math.Round(lunchCamp.Budget * 7.5m, 0);
+            }
+            else if (lunchCamp.Budget < 500)
+            {
+                lunchCamp.Budget = 2100;
+            }
+
+            changed = true;
+        }
+
+        return changed;
+    }
+
+    private static bool ContainsAny(string? text, params string[] needles) =>
+        !string.IsNullOrWhiteSpace(text)
+        && needles.Any(n => text.Contains(n, StringComparison.OrdinalIgnoreCase));
 
     public async Task UpdateVenueImageAsync(string id, string imageUrl)
     {
@@ -227,7 +357,7 @@ public sealed class PortalStore
             DiscountLabel = request.DiscountLabel.Trim(),
             StartDate = request.StartDate,
             EndDate = request.EndDate,
-            Status = "Running",
+            Status = StatusFromDates(request.StartDate, request.EndDate),
             Views = 0,
             Redemptions = 0,
             Spend = 0
@@ -250,7 +380,7 @@ public sealed class PortalStore
             Budget = request.Budget,
             StartDate = request.StartDate,
             EndDate = request.EndDate,
-            Status = "Scheduled",
+            Status = StatusFromDates(request.StartDate, request.EndDate),
             Impressions = 0,
             Clicks = 0,
             Bookings = 0
@@ -326,19 +456,7 @@ public sealed class PortalStore
         Changed?.Invoke();
     }
 
-    public async Task RemoveVenueAsync(string id)
-    {
-        if (!CanRemoveVenue(id))
-        {
-            return;
-        }
-
-        _data.Venues.RemoveAll(v => v.Id == id);
-        _data.Promotions.RemoveAll(p => p.VenueId == id);
-        _data.Campaigns.RemoveAll(c => c.VenueId == id);
-        await PersistAsync();
-        Changed?.Invoke();
-    }
+    public Task RemoveVenueAsync(string id) => Task.CompletedTask;
 
     private async Task PersistAsync()
     {

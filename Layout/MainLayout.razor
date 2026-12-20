@@ -12,50 +12,68 @@
 }
 else if (_onEntry)
 {
+    <div class="prototype-banner" role="status">Prototype environment</div>
     @Body
 }
 else
 {
-    <div class="shell">
-        <aside class="sidebar">
-            <div class="brand-lockup">
-                <img class="logo" src="images/crewhop-logo-full.png?v=15" alt="CrewHop" />
-                <span class="brand-tag">Business portal</span>
-            </div>
+    @* Banner must stay outside .shell — extra grid children break the 260px | 1fr columns. *@
+    <div class="portal-frame @(_navOpen ? "nav-open" : null)">
+        <div class="prototype-banner" role="status">Prototype environment</div>
 
-            <nav class="nav-list" aria-label="Primary">
-                <NavLink class="nav-link" href="dashboard" Match="NavLinkMatch.All">
-                    <span class="nav-icon">▣</span> Dashboard
-                </NavLink>
-                <NavLink class="nav-link" href="venues">
-                    <span class="nav-icon">⌂</span> Venues
-                </NavLink>
-                <NavLink class="nav-link" href="promotions">
-                    <span class="nav-icon">◈</span> Promotions
-                </NavLink>
-                <NavLink class="nav-link" href="campaigns">
-                    <span class="nav-icon">◎</span> Ad campaigns
-                </NavLink>
-            </nav>
+        @if (_navOpen)
+        {
+            <button type="button" class="nav-backdrop" aria-label="Close menu" @onclick="CloseNav"></button>
+        }
 
-            <div class="sidebar-footer">
-                <div class="who">@_displayName</div>
-                <div class="meta">@_email</div>
-                <button class="btn btn-ghost btn-sm" style="width:100%;" @onclick="ExitAsync">Sign out</button>
-            </div>
-        </aside>
-
-        <div class="main-panel">
-            <div class="mobile-top">
+        <div class="shell">
+            <aside class="sidebar" id="portal-nav">
                 <div class="brand-lockup">
-                    <img class="logo logo-sm" src="images/crewhop-logo-full.png?v=15" alt="CrewHop" />
+                    <img class="logo" src="images/crewhop-logo-full.png?v=20" alt="CrewHop" />
+                    <span class="brand-tag">Business portal</span>
                 </div>
-                <button class="btn btn-ghost btn-sm" @onclick="ExitAsync">Sign out</button>
+
+                <nav class="nav-list" aria-label="Primary">
+                    <NavLink class="nav-link" href="dashboard" Match="NavLinkMatch.All" @onclick="CloseNav">
+                        <span class="nav-icon">▣</span> Dashboard
+                    </NavLink>
+                    <NavLink class="nav-link" href="venues" @onclick="CloseNav">
+                        <span class="nav-icon">⌂</span> Venues
+                    </NavLink>
+                    <NavLink class="nav-link" href="promotions" @onclick="CloseNav">
+                        <span class="nav-icon">◈</span> Promotions
+                    </NavLink>
+                    <NavLink class="nav-link" href="campaigns" @onclick="CloseNav">
+                        <span class="nav-icon">◎</span> Ad campaigns
+                    </NavLink>
+                </nav>
+
+                <div class="sidebar-footer">
+                    <div class="who">@_displayName</div>
+                    <div class="meta">@_email</div>
+                    <button class="btn btn-ghost btn-sm" style="width:100%;" @onclick="ExitAsync">Sign out</button>
+                </div>
+            </aside>
+
+            <div class="main-panel">
+                <div class="mobile-top">
+                    <button type="button"
+                            class="btn btn-ghost btn-sm mobile-menu-btn"
+                            aria-expanded="@_navOpen"
+                            aria-controls="portal-nav"
+                            @onclick="ToggleNav">
+                        Menu
+                    </button>
+                    <div class="brand-lockup">
+                        <img class="logo logo-sm" src="images/crewhop-logo-full.png?v=20" alt="CrewHop" />
+                    </div>
+                    <button class="btn btn-ghost btn-sm" @onclick="ExitAsync">Sign out</button>
+                </div>
+                <div class="page-titlebar">
+                    <h1 class="page-titlebar-label">@CurrentPageTitle</h1>
+                </div>
+                @Body
             </div>
-            <div class="page-titlebar">
-                <h1 class="page-titlebar-label">@CurrentPageTitle</h1>
-            </div>
-            @Body
         </div>
     </div>
 }
@@ -63,6 +81,7 @@ else
 @code {
     private bool _ready;
     private bool _onEntry;
+    private bool _navOpen;
     private string _displayName = "";
     private string _email = "";
 
@@ -89,19 +108,39 @@ else
         await Store.EnsureLoadedAsync();
         RefreshProfileLabels();
         _ready = true;
-        UpdateEntryFlag();
+        EnforceAuthAndEntry();
     }
 
     private void OnLocationChanged(object? sender, LocationChangedEventArgs e)
     {
-        UpdateEntryFlag();
+        _navOpen = false;
+        EnforceAuthAndEntry();
         InvokeAsync(StateHasChanged);
     }
 
-    private void UpdateEntryFlag()
+    /// <summary>
+    /// Login is required for every portal route. After sign-out, back/URL access must bounce to login.
+    /// </summary>
+    private void EnforceAuthAndEntry()
     {
         var path = Nav.ToBaseRelativePath(Nav.Uri).Split('?', '#')[0].Trim('/');
         _onEntry = string.IsNullOrEmpty(path) || path.Equals("login", StringComparison.OrdinalIgnoreCase);
+
+        if (_onEntry)
+        {
+            if (Profile.HasProfile)
+            {
+                Nav.NavigateTo("dashboard");
+            }
+
+            return;
+        }
+
+        if (!Profile.HasProfile)
+        {
+            // Use BaseUri — "/" with forceLoad leaves the app (e.g. github.io root on Pages).
+            Nav.NavigateTo(Nav.BaseUri, forceLoad: true);
+        }
     }
 
     private void RefreshProfileLabels()
@@ -110,11 +149,17 @@ else
         _email = Profile.HasProfile ? Profile.Email : Store.Business.ContactEmail;
     }
 
+    private void ToggleNav() => _navOpen = !_navOpen;
+
+    private void CloseNav() => _navOpen = false;
+
     private async Task ExitAsync()
     {
         await Profile.ClearAsync();
         RefreshProfileLabels();
-        Nav.NavigateTo("https://rokle24.github.io/crewhop/", forceLoad: true);
+        _navOpen = false;
+        // forceLoad clears in-memory route state so back cannot reopen protected pages.
+        Nav.NavigateTo(Nav.BaseUri, forceLoad: true);
     }
 
     public void Dispose() => Nav.LocationChanged -= OnLocationChanged;
