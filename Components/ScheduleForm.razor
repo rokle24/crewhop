@@ -1,0 +1,66 @@
+<div class="panel-header">
+    <h2 @ref="_heading" tabindex="-1">@Title</h2>
+</div>
+<EditForm Model="@Model" OnValidSubmit="SaveAsync" OnInvalidSubmit="ShowInputErrors" novalidate>
+    <fieldset class="form-grid" disabled="@_busy">
+        @ChildContent
+    </fieldset>
+    @if (_error is not null)
+    {
+        <div class="alert alert-error" role="alert" style="margin-top:0.9rem;">@_error</div>
+    }
+    <div class="form-actions">
+        <button type="button" class="btn btn-ghost" disabled="@_busy" @onclick="Cancel">Cancel</button>
+        <button type="submit" class="btn btn-primary" disabled="@_busy">
+            @(_busy ? "Saving…" : SubmitLabel)
+        </button>
+    </div>
+</EditForm>
+
+@code {
+    [Parameter, EditorRequired] public object Model { get; set; } = default!;
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter, EditorRequired] public string SubmitLabel { get; set; } = "";
+    [Parameter, EditorRequired] public RenderFragment ChildContent { get; set; } = default!;
+    [Parameter] public EventCallback Save { get; set; }
+    [Parameter] public EventCallback Cancel { get; set; }
+    [Parameter] public bool FocusOnOpen { get; set; }
+
+    private ElementReference _heading;
+    private bool _busy;
+    private string? _error;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        // On small screens the Edit button can be several screens below the form.
+        if (firstRender && FocusOnOpen)
+        {
+            await _heading.FocusAsync();
+        }
+    }
+
+    // A cleared date or budget can leave its previous value in the model.
+    // OnInvalidSubmit shows the input errors and prevents saving that old value.
+    private void ShowInputErrors(EditContext context) =>
+        _error = string.Join(" ", context.GetValidationMessages());
+
+    private async Task SaveAsync()
+    {
+        if (_busy) return;
+
+        _busy = true;
+        _error = null;
+        try
+        {
+            await Save.InvokeAsync();
+        }
+        catch (InvalidOperationException ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+}

@@ -1,0 +1,83 @@
+<div class="card-actions" role="group" aria-label="Manage @Kind">
+    <button type="button" class="btn btn-ghost btn-sm" disabled="@_busy" @onclick="Edit">Edit</button>
+    @if (Offer.Status is "Running" or "Scheduled")
+    {
+        <button type="button" class="btn btn-ghost btn-sm" disabled="@_busy" @onclick='() => ChangeStatusAsync("Paused")'>Pause</button>
+    }
+    else if (Offer.Status == "Paused" || (Offer.Status == "Ended" && CanRestart))
+    {
+        <button type="button" class="btn btn-primary btn-sm" disabled="@_busy" @onclick='() => ChangeStatusAsync("Running")'>
+            @(Offer.Status == "Paused" ? "Resume" : "Restart")
+        </button>
+    }
+    @if (Offer.Status is "Running" or "Scheduled" or "Paused")
+    {
+        <button type="button" class="btn btn-secondary btn-sm" disabled="@_busy" @onclick='() => ChangeStatusAsync("Ended")'>Stop</button>
+    }
+    @if (CanRemove)
+    {
+        <button type="button" class="btn btn-danger btn-sm" disabled="@_busy" @onclick="() => _confirmOpen = true">Remove</button>
+    }
+</div>
+@if (Offer.Status == "Ended" && !CanRestart)
+{
+    <small class="muted">Edit the dates to use this @Kind again.</small>
+}
+@if (_error is not null)
+{
+    <div class="alert alert-error" role="alert">@_error</div>
+}
+
+@if (_confirmOpen)
+{
+    <ConfirmDialog Title="@($"Remove this {Kind}?")"
+                   Message="@($"Remove “{Title}”? Only {Kind}s without activity can be deleted.")"
+                   ConfirmLabel="@($"Remove {Kind}")"
+                   OnConfirm="RemoveAsync"
+                   OnCancel="() => _confirmOpen = false" />
+}
+
+@code {
+    [Parameter, EditorRequired] public string Kind { get; set; } = "";
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter, EditorRequired] public ScheduledOffer Offer { get; set; } = default!;
+    [Parameter] public bool CanRemove { get; set; }
+    [Parameter] public EventCallback Edit { get; set; }
+    [Parameter] public EventCallback<string> ChangeStatus { get; set; }
+    [Parameter] public EventCallback Remove { get; set; }
+
+    private bool _busy;
+    private bool _confirmOpen;
+    private string? _error;
+
+    // Restart clears a manual stop. Only editing can extend an expired schedule.
+    private bool CanRestart => PortalStore.StatusFromDates(Offer.StartDate, Offer.EndDate) != "Ended";
+
+    private Task ChangeStatusAsync(string status) => ApplyAsync(() => ChangeStatus.InvokeAsync(status));
+
+    private Task RemoveAsync()
+    {
+        _confirmOpen = false;
+        return ApplyAsync(() => Remove.InvokeAsync());
+    }
+
+    private async Task ApplyAsync(Func<Task> action)
+    {
+        if (_busy) return;
+
+        _busy = true;
+        _error = null;
+        try
+        {
+            await action();
+        }
+        catch (InvalidOperationException ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+}

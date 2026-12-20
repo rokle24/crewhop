@@ -1,25 +1,37 @@
-@if (Open)
-{
-    <div class="confirm-backdrop" @onclick="CancelAsync">
-        <div class="confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="confirm-title" @onclick:stopPropagation="true">
-            <h2 id="confirm-title">@Title</h2>
-            <p class="lede" style="margin:0.6rem 0 1.1rem;">@Message</p>
-            <div class="confirm-actions">
-                <button type="button" class="btn btn-ghost" @onclick="CancelAsync">Cancel</button>
-                <button type="button" class="btn btn-danger" @onclick="ConfirmAsync">@ConfirmLabel</button>
-            </div>
+@inject IJSRuntime JS
+
+<dialog class="confirm-backdrop" role="dialog" aria-labelledby="confirm-title" @ref="_dialog" @onclick="CancelAsync">
+    <div class="confirm-dialog" @onclick:stopPropagation="true">
+        <h2 id="confirm-title">@Title</h2>
+        <p class="lede" style="margin:0.6rem 0 1.1rem;">@Message</p>
+        <div class="confirm-actions">
+            <button type="button" class="btn btn-ghost" autofocus @onclick="CancelAsync">Cancel</button>
+            <button type="button" class="btn btn-danger" @onclick="ConfirmAsync">@ConfirmLabel</button>
         </div>
     </div>
-}
+</dialog>
 
 @code {
-    [Parameter] public bool Open { get; set; }
     [Parameter] public string Title { get; set; } = "Are you sure?";
     [Parameter] public string Message { get; set; } = "";
     [Parameter] public string ConfirmLabel { get; set; } = "Remove";
     [Parameter] public EventCallback OnConfirm { get; set; }
     [Parameter] public EventCallback OnCancel { get; set; }
 
-    private Task ConfirmAsync() => OnConfirm.InvokeAsync();
-    private Task CancelAsync() => OnCancel.InvokeAsync();
+    private ElementReference _dialog;
+
+    // The dialog must be in the DOM before showModal can move focus to Cancel.
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender) await JS.InvokeVoidAsync("crewhopUi.showConfirmation", _dialog);
+    }
+
+    private Task CancelAsync() => CloseAsync(OnCancel);
+    private Task ConfirmAsync() => CloseAsync(OnConfirm);
+
+    private async Task CloseAsync(EventCallback action)
+    {
+        await JS.InvokeVoidAsync("crewhopUi.closeConfirmation", _dialog);
+        await action.InvokeAsync();
+    }
 }

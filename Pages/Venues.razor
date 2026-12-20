@@ -32,15 +32,16 @@ else
                 {
                     var promos = Store.PromotionsForVenue(venue.Id).Count(p => p.Status == "Running");
                     var campaigns = Store.CampaignsForVenue(venue.Id).Count();
-                    <article class="venue-card">
+                    <article class="venue-card" @key="venue.Id">
                         <div class="venue-visual @venue.ImageTone">
                             @if (!string.IsNullOrWhiteSpace(venue.ImageUrl))
                             {
                                 <img src="@venue.ImageUrl" alt="" class="venue-photo" />
                             }
                             <label class="venue-photo-edit btn btn-ghost btn-sm">
-                                Change photo
-                                <InputFile OnChange="e => OnPhotoSelectedAsync(venue.Id, e)" accept="image/*" />
+                                @(_uploading == venue.Id ? "Saving…" : "Change photo")
+                                <InputFile OnChange="e => OnPhotoSelectedAsync(venue.Id, e)" accept="image/*"
+                                           aria-label="@($"Change photo for {venue.Name}")" disabled="@(_uploading is not null)" />
                             </label>
                         </div>
                         <div class="venue-body">
@@ -61,14 +62,18 @@ else
                                     <div class="value">@venue.WeeklyVisitors.ToString("N0")</div>
                                 </div>
                                 <div class="metric">
-                                    <div class="label">Promotions</div>
+                                    <div class="label">Running offers</div>
                                     <div class="value">@promos</div>
                                 </div>
                                 <div class="metric">
-                                    <div class="label">Campaigns</div>
+                                    <div class="label">All campaigns</div>
                                     <div class="value">@campaigns</div>
                                 </div>
                             </div>
+                            @if (_errorVenue == venue.Id)
+                            {
+                                <div class="alert alert-error" role="alert">@_error</div>
+                            }
                             <div class="card-actions">
                                 <a class="btn btn-primary btn-sm" href="promotions?venue=@venue.Id">Add promotion</a>
                                 <a class="btn btn-ghost btn-sm" href="campaigns?venue=@venue.Id">Advertise</a>
@@ -91,6 +96,9 @@ else
 
 @code {
     private bool _ready;
+    private string? _uploading;
+    private string? _errorVenue;
+    private string? _error;
 
     protected override async Task OnInitializedAsync()
     {
@@ -101,38 +109,58 @@ else
 
     private void OnChanged() => InvokeAsync(StateHasChanged);
 
-    private Task SetStatusAsync(string id, string status) => Store.SetVenueStatusAsync(id, status);
+    private async Task SetStatusAsync(string id, string status)
+    {
+        _errorVenue = null;
+        try
+        {
+            await Store.SetVenueStatusAsync(id, status);
+        }
+        catch (InvalidOperationException ex)
+        {
+            _errorVenue = id;
+            _error = ex.Message;
+        }
+    }
 
     private async Task OnPhotoSelectedAsync(string venueId, InputFileChangeEventArgs e)
     {
+        // Decoding can finish out of order. Finish one replacement before accepting another.
+        if (_uploading is not null) return;
+
+        const int maxBytes = 8 * 1024 * 1024;
+        _errorVenue = null;
         var file = e.File;
-        if (file is null)
+        if (file.Size is 0 or > maxBytes || !file.ContentType.StartsWith("image/", StringComparison.OrdinalIgnoreCase))
         {
+            _errorVenue = venueId;
+            _error = "Choose a valid image up to 8 MB.";
             return;
         }
 
-        await using var stream = file.OpenReadStream(maxAllowedSize: 8 * 1024 * 1024);
-        using var streamRef = new DotNetStreamReference(stream);
-        string dataUrl;
+        _uploading = venueId;
         try
         {
-            dataUrl = await Js.InvokeAsync<string>(
-                "crewhopImage.fromStream",
-                streamRef,
-                string.IsNullOrWhiteSpace(file.ContentType) ? "image/jpeg" : file.ContentType);
+            // Decode and resize in the browser. Only replace the existing photo
+            // once we have a usable image and enough space to save it.
+            await using var stream = file.OpenReadStream(maxBytes);
+            using var streamRef = new DotNetStreamReference(stream, leaveOpen: true);
+            var photo = await Js.InvokeAsync<string>("crewhopImage.fromStream", streamRef, file.ContentType);
+            await Store.UpdateVenueImageAsync(venueId, photo);
         }
-        catch
+        catch (InvalidOperationException ex)
         {
-            await using var fallback = file.OpenReadStream(maxAllowedSize: 8 * 1024 * 1024);
-            using var ms = new MemoryStream();
-            await fallback.CopyToAsync(ms);
-            var mime = string.IsNullOrWhiteSpace(file.ContentType) ? "image/png" : file.ContentType;
-            dataUrl = $"data:{mime};base64,{Convert.ToBase64String(ms.ToArray())}";
+            _errorVenue = venueId;
+            _error = ex.Message;
         }
-
-        if (!string.IsNullOrWhiteSpace(dataUrl))
+        catch (Exception ex) when (ex is IOException or JSException)
         {
-            await Store.UpdateVenueImageAsync(venueId, dataUrl);
+            _errorVenue = venueId;
+            _error = "Could not read this image. Try another JPG or PNG file.";
+        }
+        finally
+        {
+            _uploading = null;
         }
     }
 

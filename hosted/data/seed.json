@@ -1,4 +1,5 @@
 {
+  "schemaVersion": 1,
   "business": {
     "id": "biz-harbor-vine",
     "name": "Harbor & Vine Hospitality",
@@ -49,6 +50,7 @@
       "address": "22 Havnegade",
       "city": "Aarhus",
       "status": "Seasonal",
+      "isSeasonal": true,
       "weeklyVisitors": 980,
       "rating": 4.6,
       "imageTone": "mist",

@@ -1,4 +1,4 @@
-﻿@page "/dashboard"
+@page "/dashboard"
 @inject PortalStore Store
 @implements IDisposable
 
@@ -29,13 +29,13 @@ else
             </div>
             <div class="stat-card">
                 <div class="stat-label">Running promotions</div>
-                <div class="stat-value">@_runningPromos</div>
-                <div class="stat-hint">@_promoViews.ToString("N0") views this period</div>
+                <div class="stat-value">@_runningPromos.Count</div>
+                <div class="stat-hint">@_promoViews.ToString("N0") views on running offers</div>
             </div>
             <div class="stat-card">
                 <div class="stat-label">Ad bookings</div>
                 <div class="stat-value">@_bookings.ToString("N0")</div>
-                <div class="stat-hint">From @_runningCampaigns running campaigns</div>
+                <div class="stat-hint">From @_runningCampaigns running @(_runningCampaigns == 1 ? "campaign" : "campaigns")</div>
             </div>
             <div class="stat-card">
                 <div class="stat-label">Weekly visitors</div>
@@ -69,10 +69,18 @@ else
 
             <section class="panel">
                 <div class="panel-header">
-                    <h2>Promotion performance</h2>
+                    <h2>Running promotions</h2>
                     <a class="btn btn-ghost btn-sm" href="promotions">Manage</a>
                 </div>
-                @foreach (var promo in _promotions.Where(p => p.Status == "Running").Take(3))
+                @if (_runningPromos.Count == 0)
+                {
+                    <p class="muted">No promotions are running right now.</p>
+                }
+                @if (_runningPromos.Count > PromotionPreviewSize)
+                {
+                    <p class="muted">Showing @PromotionPreviewSize of @_runningPromos.Count running offers</p>
+                }
+                @foreach (var promo in _runningPromos.Take(PromotionPreviewSize))
                 {
                     var venue = Store.GetVenue(promo.VenueId);
                     var rate = promo.Views == 0 ? 0 : (double)promo.Redemptions / promo.Views * 100;
@@ -98,7 +106,7 @@ else
                                 <div class="value">@rate.ToString("0.0")%</div>
                             </div>
                         </div>
-                        <div class="performance-bar"><span style="width:@Math.Clamp(rate * 4, 8, 100)%;"></span></div>
+                        <div class="performance-bar"><span style="width:@Math.Clamp(rate, 0, 100).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)%;"></span></div>
                     </div>
                 }
             </section>
@@ -107,13 +115,13 @@ else
 }
 
 @code {
+    private const int PromotionPreviewSize = 3;
     private bool _ready;
     private string _business = "";
     private List<Venue> _venues = [];
-    private List<Promotion> _promotions = [];
+    private List<Promotion> _runningPromos = [];
     private int _activeVenues;
     private int _seasonalVenues;
-    private int _runningPromos;
     private int _runningCampaigns;
     private int _promoViews;
     private int _bookings;
@@ -137,14 +145,16 @@ else
     {
         _business = Store.Business.Name;
         _venues = Store.Venues.ToList();
-        _promotions = Store.Promotions.ToList();
         // Active vs seasonal are separate — seasonal locations are not counted as "Active".
         _activeVenues = _venues.Count(v => v.Status == "Active");
         _seasonalVenues = _venues.Count(v => v.Status == "Seasonal");
-        _runningPromos = _promotions.Count(p => p.Status == "Running");
-        _runningCampaigns = Store.Campaigns.Count(c => c.Status == "Running");
-        _promoViews = _promotions.Sum(p => p.Views);
-        _bookings = Store.Campaigns.Sum(c => c.Bookings);
+        // Use the same records for each count and its supporting metric. The
+        // management pages also include historical results, unlike these cards.
+        _runningPromos = Store.Promotions.Where(p => p.Status == "Running").ToList();
+        var runningAds = Store.Campaigns.Where(c => c.Status == "Running").ToList();
+        _runningCampaigns = runningAds.Count;
+        _promoViews = _runningPromos.Sum(p => p.Views);
+        _bookings = runningAds.Sum(c => c.Bookings);
         _weeklyVisitors = _venues.Sum(v => v.WeeklyVisitors);
     }
 

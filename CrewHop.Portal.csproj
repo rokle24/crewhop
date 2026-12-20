@@ -4,6 +4,8 @@
     <TargetFramework>net8.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
+    <!-- The test project and the static Pages snapshot have their own build lifecycles. -->
+    <DefaultItemExcludes>$(DefaultItemExcludes);Tests/**;hosted/**</DefaultItemExcludes>
     <DebugType>none</DebugType>
     <DebugSymbols>false</DebugSymbols>
   </PropertyGroup>

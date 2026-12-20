@@ -7,7 +7,9 @@ var builder = WebAssemblyHostBuilder.CreateDefault(args);
 builder.RootComponents.Add<App>("#app");
 builder.RootComponents.Add<HeadOutlet>("head::after");
 
-builder.Services.AddScoped(sp => new HttpClient { BaseAddress = new Uri(builder.HostEnvironment.BaseAddress) });
+// Resolve the seed file under the app's base path, including /crewhop/ on Pages.
+builder.Services.AddScoped(_ => new HttpClient { BaseAddress = new Uri(builder.HostEnvironment.BaseAddress) });
+// All pages in this WebAssembly tab share the session and the same in-memory records.
 builder.Services.AddScoped<OperatorProfile>();
 builder.Services.AddScoped<PortalStore>();
 

@@ -1,4 +1,5 @@
 :root {
+  --banner-height: 1.75rem;
   --ch-primary: #526B58;
   --ch-secondary: #61747A;
   --ch-bg: #F6F4ED;
@@ -154,8 +155,10 @@ p {
   flex-direction: column;
   gap: 1.5rem;
   position: sticky;
-  top: 0;
-  height: 100vh;
+  top: var(--banner-height);
+  height: calc(100dvh - var(--banner-height));
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .brand-lockup {
@@ -301,17 +304,10 @@ button:disabled {
     var(--ch-bg);
 }
 
-.topbar {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 1rem;
-  padding: 1.35rem 1.75rem 0.5rem;
-}
-
 .page {
+  overflow-wrap: anywhere;
   padding: 0.75rem 1.75rem 2rem;
-  animation: rise-in 0.45s ease both;
+  animation: rise-in 0.35s ease backwards;
 }
 
 @keyframes rise-in {
@@ -321,7 +317,7 @@ button:disabled {
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: none;
   }
 }
 
@@ -338,19 +334,6 @@ button:disabled {
   color: var(--ch-secondary);
   max-width: 42rem;
   margin-top: 0.4rem;
-}
-
-.demo-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  background: rgba(231, 208, 170, 0.55);
-  border: 1px solid rgba(41, 53, 45, 0.08);
-  color: var(--ch-text);
-  padding: 0.4rem 0.75rem;
-  border-radius: 999px;
-  font-size: 0.78rem;
-  font-weight: 600;
 }
 
 .grid {
@@ -385,9 +368,11 @@ button:disabled {
   padding: 1.15rem 1.2rem;
   position: relative;
   overflow: hidden;
+  isolation: isolate;
 }
 
 .stat-card::after {
+  z-index: -1;
   content: "";
   position: absolute;
   inset: auto -10% -40% auto;
@@ -421,6 +406,7 @@ button:disabled {
 }
 
 .panel-header {
+  flex-wrap: wrap;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -547,7 +533,15 @@ button:disabled {
 }
 
 .venue-photo-edit input {
-  display: none;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.venue-photo-edit:focus-within {
+  outline: 3px solid var(--ch-primary);
 }
 
 .venue-visual.forest {
@@ -587,6 +581,7 @@ button:disabled {
 }
 
 .badge {
+  flex-shrink: 0;
   display: inline-flex;
   align-items: center;
   padding: 0.25rem 0.55rem;
@@ -655,6 +650,10 @@ button:disabled {
 }
 
 .form-grid {
+  min-width: 0;
+  border: 0;
+  margin: 0;
+  padding: 0;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.9rem 1rem;
@@ -678,6 +677,8 @@ button:disabled {
 .field input,
 .field select,
 .field textarea {
+  width: 100%;
+  min-width: 0;
   border: 1px solid var(--ch-border);
   background: #fff;
   border-radius: 12px;
@@ -728,9 +729,22 @@ button:disabled {
   color: var(--ch-secondary);
 }
 
+.campaign-summary {
+  font-size: 0.9rem;
+  margin-bottom: 0.6rem;
+}
+
 .table {
   width: 100%;
   border-collapse: collapse;
+}
+
+.table th, .badge {
+  white-space: nowrap;
+}
+
+.table td:first-child {
+  width: 52%;
 }
 
 .table th,
@@ -750,7 +764,7 @@ button:disabled {
 }
 
 .login-screen {
-  min-height: 100vh;
+  min-height: calc(100dvh - var(--banner-height));
   display: grid;
   grid-template-columns: 1.15fr 0.85fr;
   background: var(--ch-bg);
@@ -766,7 +780,7 @@ button:disabled {
   justify-content: space-between;
   gap: 1.5rem;
   background:
-    linear-gradient(145deg, rgba(41, 53, 45, 0.22), rgba(41, 53, 45, 0.04)),
+    linear-gradient(145deg, rgba(41, 53, 45, 0.36), rgba(41, 53, 45, 0.24)),
     linear-gradient(160deg, #5a7460 0%, #61747A 48%, #455a4a 100%);
   color: #fff;
 }
@@ -779,7 +793,7 @@ button:disabled {
   border-radius: 50%;
   right: -120px;
   top: -80px;
-  background: rgba(231, 208, 170, 0.2);
+  background: rgba(231, 208, 170, 0.12);
   animation: drift 10s ease-in-out infinite alternate;
 }
 
@@ -866,7 +880,7 @@ button:disabled {
 }
 
 .login-quote p {
-  color: rgba(246, 244, 237, 0.82);
+  color: #fff;
   font-size: clamp(1.1rem, 1.5vw, 1.22rem);
   font-weight: 400;
   line-height: 1.65;
@@ -941,47 +955,9 @@ button:disabled {
   margin-top: 0.25rem;
 }
 
-.login-forgot {
-  display: block;
-  width: 100%;
-  margin-top: 0.95rem;
-  padding: 0;
-  border: none;
-  background: none;
-  color: var(--ch-secondary);
-  font-size: 0.9rem;
-  font-weight: 500;
-  text-align: center;
-  cursor: pointer;
-  text-decoration: underline;
-  text-decoration-color: rgba(97, 116, 122, 0.35);
-  text-underline-offset: 0.18em;
-}
-
-.login-forgot:hover {
-  color: var(--ch-primary);
-  text-decoration-color: rgba(82, 107, 88, 0.45);
-}
-
-.hint-box {
-  margin-top: 1rem;
-  background: rgba(246, 244, 237, 0.95);
-  border: 1px dashed rgba(82, 107, 88, 0.35);
-  border-radius: 14px;
-  padding: 0.85rem 0.95rem;
-  font-size: 0.86rem;
-  color: var(--ch-secondary);
-}
-
-.hint-box code {
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  color: var(--ch-text);
-  font-weight: 600;
-}
-
 .split-layout {
   display: grid;
-  grid-template-columns: 1.05fr 0.95fr;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
   gap: 1rem;
   align-items: start;
 }
@@ -1017,6 +993,8 @@ button:disabled {
 }
 
 .prototype-banner {
+  height: var(--banner-height);
+  line-height: 1rem;
   position: sticky;
   top: 0;
   z-index: 40;
@@ -1026,13 +1004,11 @@ button:disabled {
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: rgba(41, 53, 45, 0.72);
-  background: rgba(231, 208, 170, 0.55);
+  background: #efe2cb;
   border-bottom: 1px solid rgba(41, 53, 45, 0.08);
   padding: 0.35rem 0.75rem;
   pointer-events: none; /* never block clicks on forms underneath while sticky */
 }
-
-/* On the login route the banner sits above the split layout. */
 
 .nav-backdrop {
   display: none;
@@ -1057,6 +1033,8 @@ button:disabled {
   .sidebar {
     display: flex;
     position: fixed;
+    height: 100dvh;
+    visibility: hidden;
     inset: 0 auto 0 0;
     width: min(82vw, 300px);
     max-width: 100%;
@@ -1067,6 +1045,7 @@ button:disabled {
   }
 
   .portal-frame.nav-open .sidebar {
+    visibility: visible;
     transform: translateX(0);
   }
 
@@ -1087,14 +1066,13 @@ button:disabled {
     gap: 0.75rem;
     padding: 0.9rem 1rem;
     border-bottom: 1px solid var(--ch-border);
-    background: rgba(255, 255, 255, 0.8);
-    backdrop-filter: blur(8px);
+    background: #fdfdfa;
     position: sticky;
-    top: 0;
+    top: var(--banner-height);
     z-index: 20;
   }
 
-  .mobile-menu-btn {
+  .mobile-top button {
     flex-shrink: 0;
   }
 
@@ -1102,6 +1080,7 @@ button:disabled {
     margin: 0;
     width: auto;
     max-width: 9.5rem;
+    min-width: 0;
   }
 
   .mobile-top .brand-lockup .logo {
@@ -1113,15 +1092,14 @@ button:disabled {
   }
 
   .login-screen {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .login-visual {
     min-height: 240px;
   }
 
-  .page,
-  .topbar {
+  .page {
     padding-left: 1rem;
     padding-right: 1rem;
   }
@@ -1133,7 +1111,65 @@ button:disabled {
   }
 }
 
-.confirm-backdrop {
+/* The drawer, dialog and page must have independent scrolling on short screens. */
+body:has(.confirm-backdrop) {
+  overflow: hidden;
+}
+
+@media (max-width: 900px) {
+  body:has(.nav-open) {
+    overflow: hidden;
+  }
+}
+
+@media (max-width: 480px) {
+  .login-panel, .panel, .login-card, .confirm-dialog {
+    padding: 1rem;
+  }
+
+  .login-quote h1 { font-size: 1.55rem; }
+  .login-quote p { font-size: 1rem; }
+  .login-visual-stack { gap: 1rem; }
+  .login-visual { gap: 1rem; padding-bottom: 1.25rem; }
+  .stat-card { padding: 0.9rem; }
+  .stat-value { font-size: 1.45rem; }
+  .table th, .table td { padding: 0.7rem 0.25rem; font-size: 0.82rem; }
+  .table th { font-size: 0.73rem; }
+  .table .badge { padding-inline: 0.38rem; }
+  .table td:first-child { width: auto; overflow-wrap: anywhere; }
+  .table td:last-child { min-width: 3.8rem; }
+  .mobile-top { gap: 0.35rem; padding: 0.6rem; }
+  .mobile-top .brand-lockup .logo { padding-inline: 0.25rem; }
+  .card-top { flex-wrap: wrap; gap: 0.35rem; }
+  .card-top > div { flex: 1 1 9rem; }
+}
+
+/* Leave room above focused controls for the sticky banner and phone menu. */
+html { scroll-padding-top: calc(var(--banner-height) + 1rem); }
+@media (max-width: 900px) {
+  html { scroll-padding-top: calc(var(--banner-height) + 6rem); }
+}
+
+.btn:focus-visible, .nav-link:focus-visible {
+  outline: 3px solid var(--ch-info);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar, .btn, .nav-link, .venue-card { transition: none; }
+  .page, .login-visual::before, .login-visual::after, .login-visual-motif { animation: none; }
+}
+
+.confirm-backdrop::backdrop { background: transparent; }
+
+.confirm-backdrop[open] {
+  border: 0;
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  color: inherit;
   position: fixed;
   inset: 0;
   background: rgba(22, 32, 26, 0.45);
@@ -1145,6 +1181,9 @@ button:disabled {
 
 .confirm-dialog {
   width: min(420px, 100%);
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
+  overflow-wrap: anywhere;
   background: #fffef9;
   border: 1px solid var(--ch-border);
   border-radius: 18px;
@@ -1158,6 +1197,7 @@ button:disabled {
 }
 
 .confirm-actions {
+  flex-wrap: wrap;
   display: flex;
   justify-content: flex-end;
   gap: 0.6rem;

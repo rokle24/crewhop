@@ -16,100 +16,83 @@ else
             <div>
                 <p class="lede">Plan sample ad campaigns for Aarhus venues — budget, audience, and illustrative booking stats.</p>
             </div>
-            <button class="btn btn-primary" @onclick="() => _showForm = !_showForm">
-                @(_showForm ? "Hide form" : "Create campaign")
+            <button class="btn btn-primary" @onclick="ToggleForm">
+                @(_showForm ? "Hide form" : _editingId is null ? "Create campaign" : "Show edit form")
             </button>
         </div>
 
+        @if (_success is not null)
+        {
+            <div @ref="_notice" tabindex="-1" role="status" class="alert alert-success" style="margin-bottom:1rem;">@_success</div>
+        }
+
         <div class="split-layout">
             <section class="panel">
-                <div class="panel-header">
-                    <h2>@( _showForm ? "New ad campaign" : "Campaign planner")</h2>
-                </div>
-
                 @if (_showForm)
                 {
-                    <EditForm Model="_form" OnValidSubmit="CreateAsync">
-                        <div class="form-grid">
-                            <div class="field full">
-                                <label for="camp-venue">Venue</label>
-                                <InputSelect id="camp-venue" @bind-Value="_form.VenueId">
-                                    <option value="">Select a venue…</option>
-                                    @foreach (var venue in Store.Venues)
-                                    {
-                                        <option value="@venue.Id">@venue.Name</option>
-                                    }
-                                </InputSelect>
-                            </div>
-                            <div class="field full">
-                                <label for="camp-name">Campaign name</label>
-                                <InputText id="camp-name" @bind-Value="_form.Name" placeholder="Spring terrace push" />
-                            </div>
-                            <div class="field">
-                                <label for="camp-objective">Objective</label>
-                                <InputSelect id="camp-objective" @bind-Value="_form.Objective">
-                                    <option>Increase foot traffic</option>
-                                    <option>Drive reservations</option>
-                                    <option>Brand awareness</option>
-                                    <option>Promote a new menu</option>
-                                </InputSelect>
-                            </div>
-                            <div class="field">
-                                <label for="camp-audience">Audience</label>
-                                <InputSelect id="camp-audience" @bind-Value="_form.Audience">
-                                    <option>Locals nearby</option>
-                                    <option>Students nearby</option>
-                                    <option>University students</option>
-                                    <option>International students</option>
-                                    <option>Newcomers to the city</option>
-                                    <option>Student groups</option>
-                                    <option>Office workers nearby</option>
-                                    <option>Food lovers within 5 km</option>
-                                    <option>Nightlife seekers 25–40</option>
-                                    <option>Weekend explorers</option>
-                                </InputSelect>
-                            </div>
-                            <div class="field">
-                                <label for="camp-budget">Budget (DKK)</label>
-                                <InputNumber id="camp-budget" @bind-Value="_form.Budget" />
-                            </div>
-                            <div class="field">
-                                <label for="camp-start">Starts</label>
-                                <InputDate id="camp-start" @bind-Value="_form.StartDate" />
-                            </div>
-                            <div class="field">
-                                <label for="camp-end">Ends</label>
-                                <InputDate id="camp-end" @bind-Value="_form.EndDate" />
-                            </div>
+                    <ScheduleForm @key="_form" Model="_form" FocusOnOpen="_focusForm"
+                                  Title="@(_editingId is null ? "New ad campaign" : "Edit campaign")"
+                                  SubmitLabel="@(_editingId is null ? "Save campaign" : "Save changes")"
+                                  Save="SaveAsync" Cancel="CloseForm">
+                        <div class="field full">
+                            <label for="camp-venue">Venue</label>
+                            <InputSelect id="camp-venue" @bind-Value="_form.VenueId">
+                                <option value="">Select a venue…</option>
+                                @foreach (var venue in Store.Venues)
+                                {
+                                    <option value="@venue.Id">@venue.Name</option>
+                                }
+                            </InputSelect>
                         </div>
-
-                        @if (!string.IsNullOrEmpty(_error))
-                        {
-                            <div class="alert alert-error" style="margin-top:0.9rem;">@_error</div>
-                        }
-                        @if (!string.IsNullOrEmpty(_success))
-                        {
-                            <div class="alert alert-success" style="margin-top:0.9rem;">@_success</div>
-                        }
-
-                        <div class="form-actions">
-                            <button type="button" class="btn btn-ghost" @onclick="() => _showForm = false">Cancel</button>
-                            <button type="submit" class="btn btn-primary" disabled="@_busy">
-                                @(_busy ? "Scheduling…" : "Launch campaign")
-                            </button>
+                        <div class="field full">
+                            <label for="camp-name">Campaign name</label>
+                            <InputText id="camp-name" @bind-Value="_form.Name" placeholder="Spring student special" />
                         </div>
-                    </EditForm>
+                        <div class="field">
+                            <label for="camp-objective">Objective</label>
+                            <InputSelect id="camp-objective" @bind-Value="_form.Objective">
+                                @foreach (var option in _objectives)
+                                {
+                                    <option value="@option">@option</option>
+                                }
+                            </InputSelect>
+                        </div>
+                        <div class="field">
+                            <label for="camp-audience">Audience</label>
+                            <InputSelect id="camp-audience" @bind-Value="_form.Audience">
+                                @foreach (var option in _audiences)
+                                {
+                                    <option value="@option">@option</option>
+                                }
+                            </InputSelect>
+                        </div>
+                        <div class="field">
+                            <label for="camp-budget">Budget (DKK)</label>
+                            <InputNumber id="camp-budget" DisplayName="budget (DKK)" step="0.01" @bind-Value="_form.Budget" />
+                        </div>
+                        <div class="field">
+                            <label for="camp-start">Starts</label>
+                            <InputDate id="camp-start" DisplayName="start date" @bind-Value="_form.StartDate" />
+                        </div>
+                        <div class="field">
+                            <label for="camp-end">Ends</label>
+                            <InputDate id="camp-end" DisplayName="end date" @bind-Value="_form.EndDate" />
+                        </div>
+                    </ScheduleForm>
                 }
                 else
                 {
-                    <p class="muted">Choose a venue, set a DKK budget, and preview how a campaign might look for a matching audience.</p>
-                    <button class="btn btn-accent" style="margin-top:1rem;" @onclick="() => _showForm = true">Start a campaign</button>
+                    <div class="panel-header"><h2>Campaign planner</h2></div>
+                    <p class="muted">Choose a venue, audience, dates and budget. Saving a sample campaign does not place an ad or charge you.</p>
+                    <button class="btn btn-accent" style="margin-top:1rem;" @onclick="ToggleForm">
+                        @(_editingId is null ? "Start a campaign" : "Continue editing")
+                    </button>
                 }
             </section>
 
             <section class="panel">
                 <div class="panel-header">
-                    <h2>How ads are performing</h2>
+                    <h2>All campaigns · lifetime totals</h2>
                 </div>
                 <div class="grid grid-3" style="margin-bottom:1rem;">
                     <div class="metric">
@@ -125,7 +108,15 @@ else
                         <div class="value">@_bookings.ToString("N0")</div>
                     </div>
                 </div>
+                <p class="muted campaign-summary">
+                    @CountByStatus("Running") running · @CountByStatus("Scheduled") scheduled ·
+                    @CountByStatus("Paused") paused · @CountByStatus("Ended") ended
+                </p>
                 <table class="table">
+                    @if (Store.Campaigns.Count > 5)
+                    {
+                        <caption>Showing 5 of @Store.Campaigns.Count campaigns</caption>
+                    }
                     <thead>
                         <tr>
                             <th>Campaign</th>
@@ -142,7 +133,7 @@ else
                                     <div class="muted" style="font-size:0.8rem;">@(Store.GetVenue(campaign.VenueId)?.Name)</div>
                                 </td>
                                 <td><StatusBadge Status="@campaign.Status" /></td>
-                                <td>@campaign.Budget.ToString("0") DKK</td>
+                                <td>@campaign.Budget.ToString("0.##") DKK</td>
                             </tr>
                         }
                     </tbody>
@@ -155,7 +146,7 @@ else
             {
                 var venue = Store.GetVenue(campaign.VenueId);
                 var ctr = campaign.Impressions == 0 ? 0 : (double)campaign.Clicks / campaign.Impressions * 100;
-                <article class="campaign-card">
+                <article @key="campaign.Id" class="campaign-card">
                     <div class="card-top">
                         <div>
                             <h3>@campaign.Name</h3>
@@ -165,7 +156,7 @@ else
                     </div>
                     <div class="muted" style="font-size:0.86rem;">
                         Audience: @campaign.Audience<br />
-                        @campaign.StartDate.ToString("dd MMM") – @campaign.EndDate.ToString("dd MMM yyyy") · Budget @campaign.Budget.ToString("0") DKK
+                        @campaign.StartDate.ToString("dd MMM yyyy") – @campaign.EndDate.ToString("dd MMM yyyy") · Budget @campaign.Budget.ToString("0.##") DKK
                     </div>
                     <div class="metric-row">
                         <div class="metric">
@@ -182,53 +173,50 @@ else
                         </div>
                     </div>
                     <div class="muted" style="font-size:0.8rem;">CTR @ctr.ToString("0.00")%</div>
-                    <div class="card-actions">
-                        @if (campaign.Status is "Running" or "Scheduled")
-                        {
-                            <button type="button" class="btn btn-ghost btn-sm" @onclick='() => SetStatusAsync(campaign.Id, "Paused")'>Pause</button>
-                            <button type="button" class="btn btn-secondary btn-sm" @onclick='() => SetStatusAsync(campaign.Id, "Ended")'>Stop</button>
-                        }
-                        else if (campaign.Status == "Paused")
-                        {
-                            <button type="button" class="btn btn-primary btn-sm" @onclick='() => SetStatusAsync(campaign.Id, "Running")'>Resume</button>
-                            <button type="button" class="btn btn-secondary btn-sm" @onclick='() => SetStatusAsync(campaign.Id, "Ended")'>Stop</button>
-                        }
-                        else if (campaign.Status == "Ended")
-                        {
-                            <button type="button" class="btn btn-primary btn-sm" @onclick='() => SetStatusAsync(campaign.Id, "Running")'>Restart</button>
-                        }
-                        @{
-                            var canRemove = Store.CanRemoveCampaign(campaign);
-                        }
-                        @if (canRemove)
-                        {
-                            <button type="button"
-                                    class="btn btn-danger btn-sm"
-                                    @onclick="() => AskRemove(campaign)">Remove</button>
-                        }
-                    </div>
+                    <ScheduleActions Kind="campaign" Title="@campaign.Name" Offer="campaign"
+                                     CanRemove="Store.CanRemoveCampaign(campaign)"
+                                     Edit="() => Edit(campaign)"
+                                     ChangeStatus="status => Store.SetCampaignStatusAsync(campaign.Id, status)"
+                                     Remove="() => RemoveAsync(campaign.Id)" />
                 </article>
             }
         </div>
     </div>
 }
 
-<ConfirmDialog Open="_confirmOpen"
-               Title="Remove this campaign?"
-               Message="@_confirmMessage"
-               ConfirmLabel="Remove campaign"
-               OnConfirm="ConfirmRemoveAsync"
-               OnCancel="CancelRemove" />
-
 @code {
+    private static readonly string[] Objectives =
+    [
+        "Increase foot traffic",
+        "Drive reservations",
+        "Increase appointments",
+        "Brand awareness",
+        "Promote a new menu"
+    ];
+
+    private static readonly string[] Audiences =
+    [
+        "Locals nearby",
+        "Students nearby",
+        "University students",
+        "International students",
+        "Newcomers to the city",
+        "Student groups",
+        "Office workers nearby",
+        "Food lovers within 5 km",
+        "Nightlife seekers 25–40",
+        "Weekend explorers"
+    ];
+
+    private IEnumerable<string> _objectives = Objectives;
+    private IEnumerable<string> _audiences = Audiences;
     private bool _ready;
-    private bool _showForm = true;
-    private bool _busy;
-    private bool _confirmOpen;
-    private string _confirmMessage = "";
-    private string? _pendingRemoveId;
-    private string _error = "";
-    private string _success = "";
+    private bool _showForm;
+    private bool _focusForm;
+    private bool _focusNotice;
+    private ElementReference _notice;
+    private string? _success;
+    private string? _editingId;
     private CreateCampaignRequest _form = new();
     private int _impressions;
     private int _clicks;
@@ -239,106 +227,117 @@ else
         Store.Changed += OnChanged;
 
         await Store.EnsureLoadedAsync();
-        PrefillVenueFromQuery();
         RefreshStats();
         _ready = true;
     }
 
-    private void PrefillVenueFromQuery()
-    {
-        var venueId = QueryString.Get(Nav.Uri, "venue");
-        var openCreate = QueryString.Get(Nav.Uri, "create") is "1" or "true";
-        if (!string.IsNullOrWhiteSpace(venueId))
-        {
-            _form.VenueId = venueId;
-            _showForm = true;
-        }
-        else if (Store.Venues.Count > 0)
-        {
-            _form.VenueId = Store.Venues[0].Id;
-        }
+    [SupplyParameterFromQuery(Name = "venue")] private string? VenueId { get; set; }
+    [SupplyParameterFromQuery(Name = "create")] private string? Create { get; set; }
+    private string? _lastUri;
 
-        if (openCreate)
+    protected override void OnParametersSet()
+    {
+        // Back and Forward can change the shortcut without creating a new page.
+        // A normal re-render must leave a partially filled form alone.
+        if (!_ready || _lastUri == Nav.Uri) return;
+        _lastUri = Nav.Uri;
+        CloseForm();
+        _success = null;
+        var venue = Store.GetVenue(VenueId ?? "");
+        if (venue is not null) _form.VenueId = venue.Id;
+        _focusForm = venue is not null || Create is "1" or "true";
+        _showForm = true;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_focusNotice && _success is not null)
         {
-            _showForm = true;
+            _focusNotice = false;
+            await _notice.FocusAsync();
         }
     }
 
     private void OnChanged()
     {
+        _success = null;
         RefreshStats();
         InvokeAsync(StateHasChanged);
     }
 
+    private int CountByStatus(string status) => Store.Campaigns.Count(c => c.Status == status);
+
     private void RefreshStats()
     {
+        // The table previews five campaigns, but the totals include every campaign.
         _impressions = Store.Campaigns.Sum(c => c.Impressions);
         _clicks = Store.Campaigns.Sum(c => c.Clicks);
         _bookings = Store.Campaigns.Sum(c => c.Bookings);
     }
 
-    private async Task CreateAsync()
+    private void ToggleForm()
     {
-        _error = "";
-        _success = "";
+        _success = null;
+        _focusForm = true;
+        _showForm = !_showForm;
+    }
 
-        if (string.IsNullOrWhiteSpace(_form.VenueId) || string.IsNullOrWhiteSpace(_form.Name))
-        {
-            _error = "Choose a venue and give the campaign a clear name.";
-            return;
-        }
-
-        if (_form.Budget <= 0)
-        {
-            _error = "Enter a budget greater than zero.";
-            return;
-        }
-
-        if (_form.EndDate < _form.StartDate)
-        {
-            _error = "The end date needs to be on or after the start date.";
-            return;
-        }
-
-        _busy = true;
-        await Store.AddCampaignAsync(_form);
-        _busy = false;
-        _success = $"“{_form.Name}” was added for {(Store.GetVenue(_form.VenueId)?.Name ?? "your venue")}.";
+    private void Edit(Campaign campaign)
+    {
+        // Edit a copy so Cancel leaves the stored record and its statistics untouched.
+        // Keep legacy choices selectable even if the preset list has changed.
+        _objectives = Objectives.Append(campaign.Objective).Distinct();
+        _audiences = Audiences.Append(campaign.Audience).Distinct();
+        _editingId = campaign.Id;
         _form = new CreateCampaignRequest
         {
-            VenueId = Store.Venues.FirstOrDefault()?.Id ?? ""
+            VenueId = campaign.VenueId,
+            Name = campaign.Name,
+            Objective = campaign.Objective,
+            Audience = campaign.Audience,
+            Budget = campaign.Budget,
+            StartDate = campaign.StartDate,
+            EndDate = campaign.EndDate
         };
+        _success = null;
+        _showForm = true;
+        _focusForm = true;
     }
 
-    private Task SetStatusAsync(string id, string status) => Store.SetCampaignStatusAsync(id, status);
-
-    private void AskRemove(Campaign campaign)
+    private void CloseForm()
     {
-        if (!Store.CanRemoveCampaign(campaign))
+        _objectives = Objectives;
+        _audiences = Audiences;
+        _editingId = null;
+        _showForm = false;
+        _form = new CreateCampaignRequest { VenueId = Store.Venues.FirstOrDefault()?.Id ?? "" };
+    }
+
+    private async Task SaveAsync()
+    {
+        var submitted = _form;
+        var id = _editingId;
+        if (id is null)
         {
-            return;
+            await Store.AddCampaignAsync(submitted);
+        }
+        else
+        {
+            await Store.UpdateCampaignAsync(id, submitted);
         }
 
-        _pendingRemoveId = campaign.Id;
-        _confirmMessage = $"Remove “{campaign.Name}”? Only campaigns without activity can be deleted.";
-        _confirmOpen = true;
+        // Another card might have opened while this save waited for browser storage.
+        if (!ReferenceEquals(submitted, _form)) return;
+
+        _success = id is null ? $"“{submitted.Name}” was added." : $"Changes to “{submitted.Name}” were saved.";
+        CloseForm();
+        _focusNotice = true;
     }
 
-    private void CancelRemove()
+    private async Task RemoveAsync(string id)
     {
-        _confirmOpen = false;
-        _pendingRemoveId = null;
-    }
-
-    private async Task ConfirmRemoveAsync()
-    {
-        if (!string.IsNullOrWhiteSpace(_pendingRemoveId))
-        {
-            await Store.RemoveCampaignAsync(_pendingRemoveId);
-        }
-
-        _confirmOpen = false;
-        _pendingRemoveId = null;
+        await Store.RemoveCampaignAsync(id);
+        if (_editingId == id) CloseForm();
     }
 
     public void Dispose() => Store.Changed -= OnChanged;

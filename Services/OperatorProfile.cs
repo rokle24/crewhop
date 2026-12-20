@@ -3,85 +3,49 @@ using Microsoft.JSInterop;
 namespace CrewHop.Portal.Services;
 
 /// <summary>
-/// UI preference for the operator name shown in the shell.
-/// Demo portal is limited to a single profile.
+/// The only profile is a client-side demo. This preference controls navigation
+/// and has no authority over a server or any other user's data.
 /// </summary>
-public sealed class OperatorProfile
+public sealed class OperatorProfile(IJSRuntime js)
 {
     public const string DemoEmail = "demo@crewhop.com";
     public const string DemoDisplayName = "Demo User";
     public const string DemoPassword = "demo";
 
     private const string StorageKey = "crewhop.operator.profile";
-    private readonly IJSRuntime _js;
-    private bool _hydrated;
+    private const string DemoProfile = DemoEmail + "|" + DemoDisplayName;
 
-    public OperatorProfile(IJSRuntime js) => _js = js;
+    public bool HasProfile { get; private set; }
 
-    public string Email { get; private set; } = "";
-    public string DisplayName { get; private set; } = "";
-
-    public bool HasProfile =>
-        Email.Equals(DemoEmail, StringComparison.OrdinalIgnoreCase)
-        && DisplayName.Equals(DemoDisplayName, StringComparison.Ordinal);
-
-    public async Task EnsureHydratedAsync()
+    public async Task LoadAsync()
     {
-        if (_hydrated)
-        {
-            return;
-        }
-
         try
         {
-            var raw = await _js.InvokeAsync<string?>("crewhopStorage.get", StorageKey);
-            if (!string.IsNullOrWhiteSpace(raw))
+            var saved = await js.InvokeAsync<string?>("crewhopStorage.get", StorageKey);
+            HasProfile = string.Equals(saved, DemoProfile, StringComparison.OrdinalIgnoreCase);
+            if (HasProfile)
             {
-                var parts = raw.Split('|');
-                if (parts.Length >= 2)
-                {
-                    Email = parts[0];
-                    DisplayName = parts[1];
-                }
+                await js.InvokeVoidAsync("crewhopStorage.watchSession", StorageKey, saved);
             }
         }
-        catch
+        catch (JSException)
         {
-            // Ignore until JS is ready.
+            // If site storage is blocked we can still show the login form.
+            HasProfile = false;
         }
-
-        // Migrate older demo names to the single profile.
-        if (!string.IsNullOrWhiteSpace(Email)
-            && Email.Equals(DemoEmail, StringComparison.OrdinalIgnoreCase)
-            && !DisplayName.Equals(DemoDisplayName, StringComparison.Ordinal))
-        {
-            DisplayName = DemoDisplayName;
-            await _js.InvokeVoidAsync("crewhopStorage.set", StorageKey, $"{Email}|{DisplayName}");
-        }
-
-        if (!string.IsNullOrWhiteSpace(Email)
-            && !Email.Equals(DemoEmail, StringComparison.OrdinalIgnoreCase))
-        {
-            Email = "";
-            DisplayName = "";
-            await _js.InvokeVoidAsync("crewhopStorage.remove", StorageKey);
-        }
-
-        _hydrated = true;
     }
 
-    public async Task SetAsync(string email, string displayName)
+    public async Task SignInAsync()
     {
-        Email = email.Trim();
-        DisplayName = displayName.Trim();
-        await _js.InvokeVoidAsync("crewhopStorage.set", StorageKey, $"{Email}|{DisplayName}");
+        await js.InvokeVoidAsync("crewhopStorage.set", StorageKey, DemoProfile);
+        await js.InvokeVoidAsync("crewhopStorage.watchSession", StorageKey, DemoProfile);
+        HasProfile = true;
     }
 
     public async Task ClearAsync()
     {
-        Email = "";
-        DisplayName = "";
-        await _js.InvokeVoidAsync("crewhopStorage.remove", StorageKey);
-        await _js.InvokeVoidAsync("crewhopStorage.remove", "crewhop.auth");
+        // Leave the business data in this browser for the next sign-in.
+        await js.InvokeVoidAsync("crewhopStorage.remove", StorageKey);
+        HasProfile = false;
     }
 }

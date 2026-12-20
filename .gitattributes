@@ -1,2 +1,4 @@
-# Auto detect text files and perform LF normalization
+# Normalize source code, but preserve the bytes referenced by the published integrity manifest.
 * text=auto
+hosted/_framework/** -text
+hosted/_framework/blazor.boot.json text
