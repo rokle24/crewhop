@@ -1,7 +1,7 @@
 {
   "mainAssemblyName": "CrewHop.Portal",
   "resources": {
-    "hash": "sha256-GeSPb+sJ+yLyDZTZA6gF2BzvMx+CVem0LtPowXcLxDE=",
+    "hash": "sha256-Zla1qQWLxuMs1qEwRQd71MIabN88hYT/qTTXo68qX1M=",
     "jsModuleNative": {
       "dotnet.native.js": "sha256-A16ka545FHaB+QXjyJ4exXh7XpBAAIFnX8YkC4xAng8="
     },
@@ -59,7 +59,7 @@
       "System.Threading.wasm": "sha256-ENhd1y6fPEWCHgJ+30QofS2XcgQPp/iZ165IOL19b+A=",
       "System.wasm": "sha256-25KTxVbx+rD8S9iyUye7jmbj1e4TZ5Ca+elup4oegJA=",
       "System.Private.CoreLib.wasm": "sha256-V0vPkKv8h/LvKpF5VzrCujDJLPuszHRSyFR5upGY0Jo=",
-      "CrewHop.Portal.wasm": "sha256-qLYhcLrejB7AOtTyxgNcVbDq7M4Oy6q9iY2fy3a7NcU="
+      "CrewHop.Portal.wasm": "sha256-GycPHdJrKQE4FlZEkqfbbEb2ycATMDE350luSV4zTK4="
     }
   },
   "cacheBootResources": true,

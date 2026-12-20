@@ -220,6 +220,53 @@ public sealed class PortalStoreTests
         Assert.Equal(before, _storage.Json);
     }
 
+    [Fact]
+    public async Task OriginalEndDateIsExtendedOnlyOnce()
+    {
+        _storage.Json = """
+            {"schemaVersion":1,"business":{"id":"biz-harbor-vine"},"venues":[{"id":"venue-nightingale"}],
+             "promotions":[],"campaigns":[{"id":"camp-night-weekend","venueId":"venue-nightingale",
+               "name":"Weekend Lounge Push","objective":"Drive reservations","audience":"Nightlife seekers 25–40",
+               "budget":3900,"status":"Running","startDate":"2026-12-05","endDate":"2026-12-20",
+               "impressions":4200,"clicks":186,"bookings":22}]}
+            """;
+        var store = await OpenAsync();
+        var ad = Assert.Single(store.Campaigns);
+        Assert.Equal(new DateOnly(2027, 1, 31), ad.EndDate);
+        Assert.Equal(1, _storage.Writes);
+
+        // The operator can still choose the old date after the upgrade.
+        await store.UpdateCampaignAsync(ad.Id, new()
+        {
+            VenueId = ad.VenueId, Name = ad.Name, Objective = ad.Objective, Audience = ad.Audience,
+            Budget = ad.Budget, StartDate = ad.StartDate, EndDate = new DateOnly(2026, 12, 20)
+        });
+        var reopened = Assert.Single((await OpenAsync()).Campaigns);
+        Assert.Equal(new DateOnly(2026, 12, 20), reopened.EndDate);
+        Assert.Equal(2, _storage.Writes);
+    }
+
+    [Theory]
+    [InlineData("promo-chef-table", "25% off", null)]
+    [InlineData("promo-chef-table", "20% off", "Paused")]
+    [InlineData("promo-chef-table", "20% off", "Ended")]
+    [InlineData("promo-user-copy", "20% off", null)]
+    public async Task SampleUpdateSkipsEditsOverridesAndCopies(string id, string label, string? manual)
+    {
+        _storage.Json = $$"""
+            {"schemaVersion":1,"business":{"id":"biz-harbor-vine"},"venues":[{"id":"venue-oak-room"}],
+             "campaigns":[],"promotions":[{"id":"{{id}}","venueId":"venue-oak-room","title":"Chef’s Table Tuesday",
+               "description":"20% off the tasting menu for parties of two or more on Tuesdays.",
+               "status":"{{manual ?? "Running"}}","manualStatus":{{System.Text.Json.JsonSerializer.Serialize(manual)}},
+               "startDate":"2026-11-10","endDate":"2026-12-31","discountLabel":"{{label}}",
+               "views":2140,"redemptions":168,"spend":1050}]}
+            """;
+        var promo = Assert.Single((await OpenAsync()).Promotions);
+        Assert.Equal(new DateOnly(2026, 12, 31), promo.EndDate);
+        Assert.Equal(manual, promo.ManualStatus);
+        Assert.Equal(0, _storage.Writes);
+    }
+
     private sealed class TimeoutHandler : HttpMessageHandler
     {
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)

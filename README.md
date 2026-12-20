@@ -37,7 +37,7 @@ Both dates are inclusive and use the browser's local calendar. Future entries ar
 
 ## Where data lives
 
-`Services/PortalStore.cs` loads `wwwroot/data/seed.json` on first use. Later visits use the browser's `crewhop.portal.data.v3` entry. The versioned upgrade keeps existing text, dates, budgets and statistics and separates records with duplicate IDs. It cannot recover information overwritten by an earlier version.
+`Services/PortalStore.cs` loads `wwwroot/data/seed.json` on first use. Later visits use the browser's `crewhop.portal.data.v3` entry. The upgrade separates duplicate IDs and extends four unchanged sample offers through 31 January 2027. It skips edited, paused and manually stopped offers. It cannot recover information overwritten by an earlier version.
 
 A save takes effect after the browser accepts it. If another tab has changed the data, copy any unsaved text, reload and try again. Browsers with Web Locks reject a save while another tab holds the write lock. Other browsers still compare the last snapshot before saving. Close older versions of the portal before editing.
 

@@ -10,7 +10,7 @@ namespace CrewHop.Portal.Services;
 public sealed class PortalStore
 {
     private const string StorageKey = "crewhop.portal.data.v3";
-    private const int SchemaVersion = 1;
+    private const int SchemaVersion = 2;
     private const string SaveError = "Changes could not be saved. Check browser storage space and permissions. If another tab changed this portal, reload before trying again.";
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -115,11 +115,67 @@ public sealed class PortalStore
             }
         }
 
+        // Match before duplicate repair can change a sample ID. Run once so later date edits stick.
+        var extended = data.SchemaVersion < 2 && ExtendOriginalSamples(data);
         var repairedPromotions = PrepareOffers(data.Promotions, "promo", legacy);
         var repairedCampaigns = PrepareOffers(data.Campaigns, "camp", legacy);
         data.SchemaVersion = SchemaVersion;
-        return legacy || repairedPromotions || repairedCampaigns;
+        return legacy || repairedPromotions || repairedCampaigns || extended;
     }
+
+    private static bool ExtendOriginalSamples(PortalData data)
+    {
+        if (data.Business.Id != "biz-harbor-vine") return false;
+
+        var changed = false;
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        foreach (var offer in data.Promotions.Cast<ScheduledOffer>().Concat(data.Campaigns))
+        {
+            if (offer is null || offer.ManualStatus is not null) continue;
+
+            // Version 1 recorded manual stops separately. Older ended records are ambiguous.
+            var expiredByDate = data.SchemaVersion == 1 && offer.Status == "Ended" && offer.EndDate < today;
+            if (offer.Status is not ("Running" or "Scheduled") && !expiredByDate) continue;
+
+            // An edited sample keeps its ID. Match the full original record before changing its end date.
+            var originalEnd = offer.Id == "camp-night-weekend" ? new DateOnly(2026, 12, 20) : new DateOnly(2026, 12, 31);
+            if (offer.EndDate != originalEnd || !MatchesOriginalSample(offer)) continue;
+
+            offer.EndDate = new DateOnly(2027, 1, 31);
+            changed = true;
+        }
+
+        return changed;
+    }
+
+    private static bool MatchesOriginalSample(ScheduledOffer offer) => offer switch
+    {
+        Promotion
+        {
+            Id: "promo-student-night", VenueId: "venue-nightingale", Title: "Student Night",
+            Description: "Show a student ID after 8pm for a free soft drink with any cocktail.",
+            DiscountLabel: "Free drink", Views: 2840, Redemptions: 317, Spend: 650
+        } => offer.StartDate == new DateOnly(2026, 11, 21),
+        Promotion
+        {
+            Id: "promo-chef-table", VenueId: "venue-oak-room", Title: "Chef’s Table Tuesday",
+            Description: "20% off the tasting menu for parties of two or more on Tuesdays.",
+            DiscountLabel: "20% off", Views: 2140, Redemptions: 168, Spend: 1050
+        } => offer.StartDate == new DateOnly(2026, 11, 10),
+        Campaign
+        {
+            Id: "camp-harbor-cuts", VenueId: "venue-blue-harbor", Name: "Blue Harbor Student Cuts",
+            Objective: "Increase foot traffic", Audience: "University students", Budget: 2100,
+            Impressions: 8600, Clicks: 410, Bookings: 58
+        } => offer.StartDate == new DateOnly(2026, 12, 1),
+        Campaign
+        {
+            Id: "camp-night-weekend", VenueId: "venue-nightingale", Name: "Weekend Lounge Push",
+            Objective: "Drive reservations", Audience: "Nightlife seekers 25–40", Budget: 3900,
+            Impressions: 4200, Clicks: 186, Bookings: 22
+        } => offer.StartDate == new DateOnly(2026, 12, 5),
+        _ => false
+    };
 
     private static bool PrepareOffers(IEnumerable<ScheduledOffer> offers, string prefix, bool legacy)
     {

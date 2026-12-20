@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "business": {
     "id": "biz-harbor-vine",
     "name": "Harbor & Vine Hospitality",
@@ -65,7 +65,7 @@
       "description": "Show a student ID after 8pm for a free soft drink with any cocktail.",
       "status": "Running",
       "startDate": "2026-11-21",
-      "endDate": "2026-12-31",
+      "endDate": "2027-01-31",
       "discountLabel": "Free drink",
       "views": 2840,
       "redemptions": 317,
@@ -104,7 +104,7 @@
       "description": "20% off the tasting menu for parties of two or more on Tuesdays.",
       "status": "Running",
       "startDate": "2026-11-10",
-      "endDate": "2026-12-31",
+      "endDate": "2027-01-31",
       "discountLabel": "20% off",
       "views": 2140,
       "redemptions": 168,
@@ -161,7 +161,7 @@
       "budget": 2100,
       "status": "Running",
       "startDate": "2026-12-01",
-      "endDate": "2026-12-31",
+      "endDate": "2027-01-31",
       "impressions": 8600,
       "clicks": 410,
       "bookings": 58
@@ -175,7 +175,7 @@
       "budget": 3900,
       "status": "Running",
       "startDate": "2026-12-05",
-      "endDate": "2026-12-20",
+      "endDate": "2027-01-31",
       "impressions": 4200,
       "clicks": 186,
       "bookings": 22
