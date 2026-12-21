@@ -59,6 +59,8 @@ dotnet publish CrewHop.Portal.csproj -c Release
 
 The tests cover dates, manual stops, edits, data migration, storage failures, removal rules and budget validation. For a browser check, create an offer from a venue, edit it, refresh, then sign out with another tab open. Both tabs should return to sign-in. The offer should still be there after signing back in.
 
+With Playwright and Chrome installed, run `node Tests/Startup.cjs http://127.0.0.1:3847/` against the local portal. For a locally served Pages build, use its URL ending in `/crewhop/`. The check holds the external font stylesheet open while signing in and checks that the dashboard reuses the smaller login logo.
+
 ## Publish to GitHub Pages
 
 Use PowerShell 7 for the Pages build. Run `pwsh -File ./Publish-Pages.ps1 -UpdateHosted` to regenerate the checked-in `hosted/` snapshot from source. Review the generated changes alongside the source. Avoid hand-editing published files.

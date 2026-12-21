@@ -8,9 +8,12 @@
     <meta http-equiv="Pragma" content="no-cache" />
     <title>CrewHop Business Portal</title>
     <base href="/" />
+    <link rel="modulepreload" href="_framework/dotnet.js" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700&display=swap" rel="stylesheet" />
+    <!-- Let the portal start even if the font stylesheet is slow. -->
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700&display=swap"
+          rel="stylesheet" media="print" onload="this.media='all'" />
     <link rel="stylesheet" href="css/app.css?v=22" />
     <link rel="icon" type="image/png" href="images/favicon-32.png" />
     <link rel="apple-touch-icon" href="images/apple-touch-icon.png" />
