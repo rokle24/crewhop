@@ -165,7 +165,7 @@ else
         // A normal re-render must leave a partially filled form alone.
         if (!_ready || _lastUri == Nav.Uri) return;
         _lastUri = Nav.Uri;
-        CloseForm();
+        ResetForm();
         _success = null;
         var venue = Store.GetVenue(VenueId ?? "");
         if (venue is not null) _form.VenueId = venue.Id;
@@ -227,11 +227,26 @@ else
         _focusForm = true;
     }
 
-    private void CloseForm()
+    private void ResetForm()
     {
         _editingId = null;
         _showForm = false;
         _form = new CreatePromotionRequest { VenueId = Store.Venues.FirstOrDefault()?.Id ?? "" };
+    }
+
+    private void CloseForm()
+    {
+        ResetForm();
+        if (_lastUri != Nav.Uri || (Create is null && VenueId is null)) return;
+
+        // Replace the shortcut in history so Refresh and Forward don't reopen a finished form.
+        // Remember the cleaned URL first so OnParametersSet keeps the success notice.
+        _lastUri = Nav.GetUriWithQueryParameters(new Dictionary<string, object?>
+        {
+            ["create"] = null,
+            ["venue"] = null
+        });
+        Nav.NavigateTo(_lastUri, replace: true);
     }
 
     private async Task SaveAsync()
@@ -261,5 +276,10 @@ else
         if (_editingId == id) CloseForm();
     }
 
-    public void Dispose() => Store.Changed -= OnChanged;
+    public void Dispose()
+    {
+        Store.Changed -= OnChanged;
+        // A late save must not clear the same shortcut on a newly opened page.
+        _lastUri = null;
+    }
 }
